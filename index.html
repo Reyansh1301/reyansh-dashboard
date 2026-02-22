@@ -1,0 +1,828 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>Reyansh's Day ⭐</title>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka+One&family=Nunito:wght@700;800;900&display=swap" rel="stylesheet">
+<style>
+/* ─── RESET ─── */
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;overflow:hidden;-webkit-tap-highlight-color:transparent;user-select:none}
+body{font-family:'Nunito',sans-serif;background:#090d24;color:#fff}
+
+/* ─── BACKGROUND ─── */
+.bg{
+  position:fixed;inset:0;z-index:0;
+  background:
+    radial-gradient(ellipse 90% 60% at 15% 5%, rgba(80,50,220,.4) 0%, transparent 55%),
+    radial-gradient(ellipse 60% 50% at 85% 90%, rgba(0,190,160,.25) 0%, transparent 55%),
+    radial-gradient(ellipse 50% 40% at 55% 35%, rgba(255,80,140,.14) 0%, transparent 50%),
+    #090d24;
+  animation:bgShift 14s ease-in-out infinite alternate;
+}
+@keyframes bgShift{to{filter:hue-rotate(18deg)}}
+
+canvas#sf{position:fixed;inset:0;z-index:1;pointer-events:none}
+
+/* ─── APP SHELL ─── */
+.app{
+  position:relative;z-index:2;
+  display:flex;flex-direction:column;
+  height:100vh;
+  padding:10px 14px 8px;
+  gap:6px;
+}
+
+/* ─── TOPBAR ─── */
+.topbar{display:flex;align-items:center;justify-content:space-between;flex-shrink:0}
+.greet-block{flex:1;min-width:0}
+.greet{
+  font-family:'Fredoka One',cursive;
+  font-size:clamp(1.3rem,3.5vw,1.9rem);
+  line-height:1.1;
+  background:linear-gradient(120deg,#FFD700,#FF8C00 50%,#FF6B9D);
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+}
+.dateline{font-size:.62rem;font-weight:800;color:rgba(255,255,255,.4);letter-spacing:1.5px;margin-top:1px}
+.clock-block{text-align:right;flex-shrink:0;margin-left:10px}
+.clock{font-family:'Fredoka One',cursive;font-size:clamp(1.9rem,5vw,3rem);line-height:1;color:#fff;text-shadow:0 0 24px rgba(255,215,0,.5)}
+.ampm{font-size:.66rem;font-weight:800;color:#FFD700;letter-spacing:1px}
+
+/* ─── PROGRESS ─── */
+.prog-row{display:flex;align-items:center;gap:7px;flex-shrink:0}
+.prog-lbl{font-size:.58rem;font-weight:800;color:rgba(255,255,255,.38);letter-spacing:1px;min-width:26px}
+.prog-track{flex:1;height:4px;background:rgba(255,255,255,.08);border-radius:99px;overflow:hidden}
+.prog-fill{height:100%;background:linear-gradient(90deg,#00D4AA,#FFD700);border-radius:99px;transition:width 30s linear}
+
+/* ─── VIEW TABS ─── */
+.vtabs{display:flex;gap:5px;flex-shrink:0}
+.vtab{
+  flex:1;padding:6px 4px;border-radius:10px;
+  border:1.5px solid rgba(255,255,255,.09);
+  background:rgba(255,255,255,.04);
+  font-size:.68rem;font-weight:800;
+  color:rgba(255,255,255,.42);
+  cursor:pointer;text-align:center;
+  transition:all .2s;letter-spacing:.3px;
+}
+.vtab.on{background:rgba(255,215,0,.14);border-color:rgba(255,215,0,.45);color:#FFD700;box-shadow:0 2px 10px rgba(255,215,0,.12)}
+.vtab:active{transform:scale(.94)}
+
+/* ─── CONTENT AREA ─── */
+.content{flex:1;min-height:0;position:relative}
+.panel{
+  position:absolute;inset:0;
+  display:flex;flex-direction:column;gap:7px;
+  opacity:0;pointer-events:none;transition:opacity .22s;
+  overflow:hidden;
+}
+.panel.on{opacity:1;pointer-events:all}
+
+/* ════════════════════════════════
+   SCHEDULE PANEL
+════════════════════════════════ */
+.day-row{display:flex;gap:4px;flex-shrink:0}
+.dpill{
+  flex:1;padding:5px 2px;border-radius:9px;
+  font-size:.62rem;font-weight:800;text-align:center;cursor:pointer;
+  background:rgba(255,255,255,.05);
+  border:1.5px solid rgba(255,255,255,.07);
+  color:rgba(255,255,255,.4);transition:all .2s;
+}
+.dpill.today{border-color:rgba(255,215,0,.38);color:rgba(255,215,0,.75)}
+.dpill.sel{background:linear-gradient(135deg,#6d28d9,#3b82f6);border-color:transparent;color:#fff;box-shadow:0 2px 10px rgba(109,40,217,.38)}
+.dpill:active{transform:scale(.88)}
+
+/* hero card */
+.hero{
+  border-radius:18px;padding:12px 14px;
+  border:1.5px solid rgba(255,255,255,.1);
+  background:rgba(255,255,255,.05);
+  backdrop-filter:blur(10px);
+  flex-shrink:0;transition:background .4s,border-color .4s;
+  position:relative;overflow:hidden;
+}
+.hero::before{content:'';position:absolute;inset:0;background:radial-gradient(circle at 12% 50%,rgba(255,255,255,.03),transparent 70%);pointer-events:none}
+.hero-top{display:flex;align-items:flex-start;gap:12px}
+.hero-em{font-size:clamp(2.2rem,6vw,3.4rem);line-height:1;flex-shrink:0;animation:ef 3s ease-in-out infinite}
+@keyframes ef{0%,100%{transform:translateY(0) rotate(-3deg)}50%{transform:translateY(-5px) rotate(3deg)}}
+.hero-txt{flex:1;min-width:0}
+.hero-badge{display:flex;align-items:center;gap:5px;margin-bottom:3px}
+.dot{width:7px;height:7px;background:#4ade80;border-radius:50%;box-shadow:0 0 6px #4ade80;animation:blink 1.5s infinite}
+@keyframes blink{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.45;transform:scale(.65)}}
+.live-lbl{font-size:.56rem;font-weight:800;color:#4ade80;letter-spacing:2px}
+.live-t{font-size:.56rem;font-weight:700;color:rgba(255,255,255,.3);margin-left:5px}
+.hero-title{font-family:'Fredoka One',cursive;font-size:clamp(1rem,2.8vw,1.5rem);line-height:1.2;margin-bottom:2px}
+.hero-tip{font-size:clamp(.6rem,1.6vw,.75rem);font-weight:700;color:rgba(255,255,255,.58);line-height:1.55}
+.next-bar{
+  display:flex;align-items:center;gap:5px;margin-top:8px;
+  padding:6px 9px;background:rgba(255,255,255,.06);border-radius:9px;
+  font-size:.64rem;font-weight:700;color:rgba(255,255,255,.42);
+}
+.next-bar strong{color:rgba(255,255,255,.78)}
+
+/* schedule strip */
+.strip{
+  flex:1;min-height:0;
+  display:flex;gap:6px;
+  overflow-x:auto;overflow-y:hidden;
+  padding-bottom:4px;
+  scroll-behavior:smooth;
+  scrollbar-width:none;
+  -webkit-overflow-scrolling:touch;
+  align-items:flex-start;
+}
+.strip::-webkit-scrollbar{display:none}
+.slot{
+  flex-shrink:0;width:78px;
+  background:rgba(255,255,255,.06);
+  border:1.5px solid rgba(255,255,255,.07);
+  border-radius:13px;padding:8px 7px 6px;
+  cursor:pointer;transition:all .18s;position:relative;
+}
+.slot.past{opacity:.28}
+.slot.now{border-color:#FFD700;background:rgba(255,215,0,.13);box-shadow:0 0 14px rgba(255,215,0,.18)}
+.slot:active{transform:scale(.91)}
+.spip{position:absolute;top:5px;right:5px;width:5px;height:5px;background:#4ade80;border-radius:50%;box-shadow:0 0 4px #4ade80;animation:blink 1.5s infinite;display:none}
+.slot.now .spip{display:block}
+.st{font-size:.56rem;font-weight:800;color:rgba(255,255,255,.32);margin-bottom:3px}
+.slot.now .st{color:#FFD700}
+.si{font-size:1.3rem;display:block;line-height:1;margin-bottom:3px}
+.sn{font-size:.6rem;font-weight:800;color:rgba(255,255,255,.78);line-height:1.3}
+.slot.now .sn{color:#fff}
+
+/* ════════════════════════════════
+   HABITS PANEL
+════════════════════════════════ */
+.hab-header{display:flex;align-items:center;justify-content:space-between;flex-shrink:0}
+.hab-title{font-family:'Fredoka One',cursive;font-size:1rem;color:#FFD700}
+.hab-ring-wrap{display:flex;align-items:center;gap:7px}
+.hab-ring{
+  width:40px;height:40px;border-radius:50%;
+  display:flex;align-items:center;justify-content:center;
+  position:relative;transition:background .4s;
+}
+.hab-ring::before{content:'';position:absolute;inset:5px;background:#090d24;border-radius:50%}
+.hab-ring-n{position:relative;z-index:1;font-family:'Fredoka One',cursive;font-size:.85rem;color:#FFD700}
+.hab-dlbl{font-size:.6rem;font-weight:800;color:rgba(255,255,255,.32);letter-spacing:1px}
+
+.hab-grid{
+  flex:1;min-height:0;
+  display:grid;grid-template-columns:1fr 1fr;gap:6px;
+  overflow-y:auto;overflow-x:hidden;
+  align-content:start;
+  scrollbar-width:thin;scrollbar-color:rgba(255,255,255,.1) transparent;
+  padding-right:2px;
+}
+.hab-grid::-webkit-scrollbar{width:3px}
+.hab-grid::-webkit-scrollbar-thumb{background:rgba(255,255,255,.1);border-radius:3px}
+
+.hcard{
+  border-radius:14px;padding:10px 10px 8px;
+  border:2px solid rgba(255,255,255,.07);
+  background:rgba(255,255,255,.04);
+  cursor:pointer;transition:all .2s;position:relative;overflow:hidden;
+}
+.hcard.done{border-color:transparent}
+.hcard:active{transform:scale(.93)}
+.hcheck{
+  width:22px;height:22px;border-radius:50%;
+  border:2px solid rgba(255,255,255,.22);
+  display:flex;align-items:center;justify-content:center;
+  font-size:.8rem;margin-bottom:6px;transition:all .22s;
+}
+.hcard.done .hcheck{border-color:transparent}
+.hbig{font-size:1.35rem;display:block;line-height:1;margin-bottom:5px}
+.hname{font-size:.68rem;font-weight:800;line-height:1.3;color:rgba(255,255,255,.82)}
+.hcard.done .hname{color:#fff}
+.hstreak{font-size:.55rem;font-weight:800;color:rgba(255,255,255,.3);margin-top:3px}
+.hcard.done .hstreak{color:rgba(255,255,255,.55)}
+
+/* ════════════════════════════════
+   STREAK PANEL
+════════════════════════════════ */
+.streak-scroll{flex:1;min-height:0;overflow-y:auto;overflow-x:hidden;display:flex;flex-direction:column;gap:8px;scrollbar-width:none}
+.streak-scroll::-webkit-scrollbar{display:none}
+
+.streak-hero{
+  border-radius:18px;padding:16px;flex-shrink:0;
+  background:linear-gradient(135deg,rgba(255,215,0,.13),rgba(255,100,50,.08));
+  border:1.5px solid rgba(255,215,0,.22);text-align:center;
+}
+.streak-n{
+  font-family:'Fredoka One',cursive;font-size:3.8rem;line-height:1;
+  background:linear-gradient(135deg,#FFD700,#FF8C00);
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;
+}
+.streak-lbl{font-size:.68rem;font-weight:800;color:rgba(255,255,255,.45);letter-spacing:2px;margin-top:1px}
+.streak-sub{font-size:.75rem;font-weight:700;color:rgba(255,255,255,.55);margin-top:5px}
+
+.wk-title{font-size:.58rem;font-weight:800;color:rgba(255,255,255,.32);letter-spacing:2px;margin-bottom:6px;flex-shrink:0}
+.wk-dots{display:grid;grid-template-columns:repeat(7,1fr);gap:5px;flex-shrink:0}
+.wdot{border-radius:9px;padding:5px 2px;text-align:center;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.07)}
+.wdot.full{background:rgba(255,215,0,.16);border-color:rgba(255,215,0,.32)}
+.wdot.part{background:rgba(255,140,0,.1);border-color:rgba(255,140,0,.22)}
+.wd-day{font-size:.52rem;font-weight:800;color:rgba(255,255,255,.3)}
+.wdot.full .wd-day{color:#FFD700}
+.wd-icon{font-size:.9rem;display:block;margin:2px 0}
+.wd-num{font-size:.52rem;font-weight:800;color:rgba(255,255,255,.35)}
+.wdot.full .wd-num{color:#FFD700}
+
+.bh-title{font-size:.58rem;font-weight:800;color:rgba(255,255,255,.32);letter-spacing:2px;margin-bottom:5px;flex-shrink:0}
+.bh-row{display:flex;align-items:center;gap:8px;padding:8px 10px;background:rgba(255,255,255,.04);border-radius:11px;border:1px solid rgba(255,255,255,.06);margin-bottom:5px}
+.bh-icon{font-size:1.1rem;flex-shrink:0}
+.bh-name{flex:1;font-size:.68rem;font-weight:800;color:rgba(255,255,255,.75)}
+.bh-s{font-family:'Fredoka One',cursive;font-size:.95rem;color:#FFD700}
+
+/* ─── BOTTOM STARS BAR ─── */
+.bot{
+  flex-shrink:0;display:flex;align-items:center;gap:8px;
+  padding:7px 12px;background:rgba(255,255,255,.04);
+  border-radius:12px;border:1px solid rgba(255,255,255,.07);
+}
+.bot-lbl{font-size:.58rem;font-weight:800;color:rgba(255,255,255,.36);letter-spacing:1px;flex-shrink:0}
+.stars-row{display:flex;gap:2px;flex:1}
+.sstar{
+  font-size:1.35rem;background:none;border:none;cursor:pointer;
+  filter:grayscale(1) brightness(.35);transition:filter .18s,transform .12s;
+  padding:0 2px;-webkit-tap-highlight-color:transparent;
+}
+.sstar.on{filter:none;animation:spop .35s cubic-bezier(.36,.07,.19,.97) both}
+@keyframes spop{0%{transform:scale(1)}40%{transform:scale(1.65) rotate(-8deg)}70%{transform:scale(.9) rotate(4deg)}100%{transform:scale(1)}}
+.sstar:active{transform:scale(.78)}
+.s-count{font-size:.62rem;font-weight:800;color:rgba(255,255,255,.32);flex-shrink:0}
+
+/* ─── OVERLAY ─── */
+.overlay{
+  position:fixed;inset:0;z-index:60;
+  background:rgba(4,6,20,.9);backdrop-filter:blur(12px);
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:7px;
+  opacity:0;pointer-events:none;transition:opacity .28s;
+}
+.overlay.on{opacity:1;pointer-events:all}
+.ov-em{font-size:5rem;animation:ob .7s ease-in-out infinite alternate}
+@keyframes ob{from{transform:scale(1) rotate(-5deg)}to{transform:scale(1.12) rotate(5deg)}}
+.ov-title{
+  font-family:'Fredoka One',cursive;font-size:clamp(1.3rem,3.8vw,1.9rem);
+  text-align:center;padding:0 18px;
+  background:linear-gradient(135deg,#FFD700,#FF8C00);
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;
+}
+.ov-body{font-size:.85rem;font-weight:700;color:rgba(255,255,255,.62);text-align:center;padding:0 24px;line-height:1.65;max-height:35vh;overflow-y:auto}
+.ov-btn{
+  margin-top:10px;padding:10px 30px;border:none;border-radius:28px;
+  background:linear-gradient(135deg,#FFD700,#FF8C00);
+  color:#090d24;font-family:'Fredoka One',cursive;font-size:.95rem;cursor:pointer;transition:transform .14s;
+}
+.ov-btn:active{transform:scale(.94)}
+.cfp{position:absolute;top:-20px;animation:cff linear forwards;pointer-events:none}
+@keyframes cff{to{transform:translateY(110vh) rotate(720deg);opacity:0}}
+</style>
+</head>
+<body>
+
+<div class="bg"></div>
+<canvas id="sf"></canvas>
+
+<!-- OVERLAY -->
+<div class="overlay" id="ov">
+  <div id="ov-em" class="ov-em">🌟</div>
+  <div id="ov-title" class="ov-title">Awesome!</div>
+  <div id="ov-body" class="ov-body">You did it!</div>
+  <button class="ov-btn" id="ov-btn" onclick="closeOv()">Got it! 🌟</button>
+</div>
+
+<div class="app">
+
+  <!-- TOPBAR -->
+  <div class="topbar">
+    <div class="greet-block">
+      <div class="greet" id="greet">Good morning, Reyansh! ☀️</div>
+      <div class="dateline" id="dateline">LOADING...</div>
+    </div>
+    <div class="clock-block">
+      <div class="clock" id="clock">--:--</div>
+      <div class="ampm" id="ampm">AM</div>
+    </div>
+  </div>
+
+  <!-- PROGRESS -->
+  <div class="prog-row">
+    <div class="prog-lbl">DAY</div>
+    <div class="prog-track"><div class="prog-fill" id="pfill" style="width:0%"></div></div>
+    <div class="prog-lbl" id="ppct" style="text-align:right">0%</div>
+  </div>
+
+  <!-- TABS -->
+  <div class="vtabs">
+    <div class="vtab on"  onclick="switchView('sched')">📅 Schedule</div>
+    <div class="vtab"     onclick="switchView('habits')">✅ Habits</div>
+    <div class="vtab"     onclick="switchView('streak')">🔥 Streak</div>
+  </div>
+
+  <!-- CONTENT -->
+  <div class="content">
+
+    <!-- SCHEDULE -->
+    <div class="panel on" id="p-sched">
+      <div class="day-row" id="day-row"></div>
+      <div class="hero" id="hero">
+        <div class="hero-top">
+          <span class="hero-em" id="hero-em">🌟</span>
+          <div class="hero-txt">
+            <div class="hero-badge"><div class="dot"></div><span class="live-lbl">RIGHT NOW</span><span class="live-t" id="hero-tr"></span></div>
+            <div class="hero-title" id="hero-title">Welcome, Reyansh!</div>
+            <div class="hero-tip"   id="hero-tip">Loading your day...</div>
+          </div>
+        </div>
+        <div class="next-bar" id="nbar" style="display:none">⏭️ Up next: <strong id="nname">—</strong>&nbsp;at&nbsp;<span id="ntime">—</span></div>
+      </div>
+      <div class="strip" id="strip"></div>
+    </div>
+
+    <!-- HABITS -->
+    <div class="panel" id="p-habits">
+      <div class="hab-header">
+        <div class="hab-title">Today's Habits 🌱</div>
+        <div class="hab-ring-wrap">
+          <div class="hab-ring" id="hring"><span class="hab-ring-n" id="hring-n">0</span></div>
+          <div class="hab-dlbl" id="hdlbl">MON</div>
+        </div>
+      </div>
+      <div class="hab-grid" id="hgrid"></div>
+    </div>
+
+    <!-- STREAK -->
+    <div class="panel" id="p-streak">
+      <div class="streak-scroll">
+        <div class="streak-hero">
+          <div class="streak-n" id="snum">0</div>
+          <div class="streak-lbl">DAY STREAK 🔥</div>
+          <div class="streak-sub" id="ssub">Start your first perfect day!</div>
+        </div>
+        <div>
+          <div class="wk-title">THIS WEEK</div>
+          <div class="wk-dots" id="wkdots"></div>
+        </div>
+        <div>
+          <div class="bh-title">TOP HABIT STREAKS</div>
+          <div id="bhlist"></div>
+        </div>
+      </div>
+    </div>
+
+  </div><!-- /content -->
+
+  <!-- BOTTOM STARS -->
+  <div class="bot">
+    <div class="bot-lbl">⭐ STARS</div>
+    <div class="stars-row" id="srow"></div>
+    <div class="s-count" id="scnt">0/5</div>
+  </div>
+
+</div><!-- /app -->
+
+<script>
+/* ══════════════════════════════════════════════════════════
+   SCHEDULE DATA  (0=Mon … 6=Sun)
+══════════════════════════════════════════════════════════ */
+const SCH={
+  0:[
+    {s:[6,15],e:[6,45],icon:"☀️",name:"Wake Up!",tip:"Tick chart: toilet → wash → brush → dress. You've got this! 💪"},
+    {s:[6,20],e:[6,35],icon:"👶",name:"Morning Baby",tip:"Say good morning + gentle head pat. Big brother power! 🥰"},
+    {s:[6,40],e:[6,45],icon:"🌬️",name:"3 Belly Breaths",tip:"Breathe in 3… out 3… three times. Like a bear waking up! 🐻"},
+    {s:[6,45],e:[7,0], icon:"🥣",name:"Breakfast",tip:"Say ONE thing you're happy about today! 💛"},
+    {s:[6,55],e:[7,5], icon:"🎒",name:"Pack Your Bag",tip:"FRIEND MISSION: learn 1 new thing about a classmate today 🕵️"},
+    {s:[7,0], e:[13,0],icon:"🏫",name:"School Time",tip:"Remember your Friend Mission! Have the BEST day! 🌟"},
+    {s:[13,0],e:[13,30],icon:"🍱",name:"Lunch + Report",tip:"What did you find out about your friend? Tell me everything!! 🗣️"},
+    {s:[13,30],e:[13,45],icon:"👶🎶",name:"Sibling Singing",tip:"Teach baby a rhyme or clapping game! You're the music teacher 🎵"},
+    {s:[13,45],e:[15,30],icon:"😴",name:"Rest Time",tip:"Nap, stories, or calm play. Recharge your superpower battery! 🔋"},
+    {s:[15,30],e:[15,50],icon:"🧩",name:"Focus: Puzzle/LEGO",tip:"20 minutes YOU choose! Timer set — just focus and enjoy 🎯"},
+    {s:[15,50],e:[16,0], icon:"🍎",name:"Snack + Bag Prep",tip:"Pack your own basketball bag! Choose your snack 🏀"},
+    {s:[16,0], e:[17,0], icon:"🏀",name:"BASKETBALL!",tip:"Use ONE teammate's name today. High five someone! 🤝"},
+    {s:[17,0], e:[17,30],icon:"🌳",name:"Outdoor with Baby",tip:"Show baby leaves, bugs, or roll a ball! You're the outdoor guide 🌿"},
+    {s:[17,30],e:[17,50],icon:"🎨",name:"Feelings Drawing",tip:"Draw how your day FELT — any shapes or colours. No wrong answers 💛"},
+    {s:[18,0], e:[18,30],icon:"🍽️",name:"Family Dinner",tip:"Best part + hardest part of today? Everyone shares! 😊"},
+    {s:[18,30],e:[19,15],icon:"📖",name:"Bedtime Story",tip:"YOU pick the book! Tell me what happens next — you're the storyteller ✨"},
+    {s:[19,15],e:[19,45],icon:"🛁",name:"Bath Time",tip:"Run your own bath! So independent 💪"},
+    {s:[20,0], e:[20,30],icon:"🌙",name:"Bedtime 💤",tip:"Body scan: squeeze toes… let go. Squeeze face… let go. Sleep tight, superstar! 🌟"},
+  ],
+  1:[
+    {s:[6,15],e:[6,45],icon:"☀️",name:"Wake Up!",tip:"Tick chart! Pick today's outfit from choices laid out last night 👕"},
+    {s:[6,20],e:[6,30],icon:"👶🎵",name:"Morning Song",tip:"Sing a tiny 'Good morning' song to baby — it's SINGING DAY! 🎶"},
+    {s:[6,45],e:[7,0], icon:"🥣",name:"Breakfast",tip:"If you could do ANYTHING with a friend today, what would it be? 💭"},
+    {s:[7,0], e:[13,0],icon:"🏫",name:"School — Compliment Mission",tip:"Give someone a REAL compliment today. Something you genuinely notice! 💬"},
+    {s:[13,0],e:[13,30],icon:"🍱",name:"Lunch + Debrief",tip:"Did you give a compliment? What happened? I want to hear everything! 🎉"},
+    {s:[13,30],e:[13,50],icon:"📚",name:"Read to Baby",tip:"Pick a picture book and 'read' it to baby! Make up the story 📖"},
+    {s:[13,50],e:[15,30],icon:"😴",name:"Rest Time",tip:"Quiet time before singing class. Recharge! 🎤"},
+    {s:[15,30],e:[15,50],icon:"🎯",name:"ONE THING Focus",tip:"Sort buttons / build tower / draw animal in detail. Timer on! ⏱️"},
+    {s:[15,50],e:[16,0], icon:"🍎",name:"Snack + Sing Prep",tip:"Make your own snack! What song to practise? Your choice 🎵"},
+    {s:[16,0], e:[17,0], icon:"🎤",name:"SINGING CLASS!",tip:"Nod or clap along with a classmate. Tiny connections = big friendship 🎵"},
+    {s:[17,0], e:[17,30],icon:"🌿",name:"Sensory Walk",tip:"5 SEE 👀  4 TOUCH 🤚  3 HEAR 👂  2 SMELL 👃  Go!"},
+    {s:[17,30],e:[18,0], icon:"🎲",name:"Board Game",tip:"Snakes & Ladders with a parent! Win AND lose gracefully 🏆"},
+    {s:[18,15],e:[18,45],icon:"🍽️",name:"Family Dinner",tip:"Everyone shares one smile moment today! Parents go first 😊"},
+    {s:[18,45],e:[19,15],icon:"🛁",name:"Bath + Tomorrow Prep",tip:"Your own bath! Lay out tomorrow's outfit — no morning stress 🌟"},
+    {s:[19,30],e:[20,0], icon:"🌙",name:"Bedtime 💤",tip:"Squeeze hands tight… let go. Squeeze face… let go. Release the day! 💤"},
+  ],
+  2:[
+    {s:[6,15],e:[6,55],icon:"🐉",name:"Dragon Breaths!",tip:"BIG day! 5 dragon breaths first. Then tick your chart 🐉"},
+    {s:[6,20],e:[6,30],icon:"👶",name:"Baby Hug",tip:"10-second intentional hug for baby. See his smile? He LOVES you! 🥰"},
+    {s:[6,45],e:[7,0], icon:"🥣",name:"Breakfast",tip:"Basketball at 4, Speaking online at 6. Check your plan! 📋"},
+    {s:[7,0], e:[13,0],icon:"🏫",name:"School + Observation",tip:"Notice something REALLY interesting in your classroom today 🔍"},
+    {s:[13,0],e:[13,30],icon:"🍱",name:"Lunch",tip:"Quick, nourishing lunch. Big afternoon ahead! ⚡"},
+    {s:[13,30],e:[13,45],icon:"🧸",name:"Soft Play — You Lead",tip:"Teach baby to stack blocks or roll a ball. YOU are the expert! 🎓"},
+    {s:[13,45],e:[15,30],icon:"😴",name:"REST — Critical!",tip:"Activities till 7pm. Rest now = better performance tonight! 🔋"},
+    {s:[15,30],e:[15,50],icon:"🎨",name:"Mindful Colouring",tip:"Colour freely for 15 min. Soft music. Just chill 🎨"},
+    {s:[15,50],e:[16,0], icon:"🍎",name:"Snack + Kit Prep",tip:"Pack your kit yourself! Social goal: use ONE teammate's name 🏀"},
+    {s:[16,0], e:[17,0], icon:"🏀",name:"BASKETBALL!",tip:"'Great pass, [name]!' — use their name! You've got this! 🙌"},
+    {s:[17,0], e:[17,45],icon:"🍽️",name:"Early Dinner",tip:"Eat well! 'Just be yourself in Public Speaking tonight.' 💬"},
+    {s:[17,45],e:[18,0], icon:"💻",name:"Set Up Online Class",tip:"Open laptop → app → seat → headphones. Your checklist! ✅"},
+    {s:[18,0], e:[19,0], icon:"🎙️",name:"PUBLIC SPEAKING!",tip:"Listen, try, learn. What's one thing you'll say tonight? 🌟"},
+    {s:[19,0], e:[19,15],icon:"⭐",name:"3 Stars of My Day",tip:"Name 3 things that went well — however small! You did SO much! ⭐⭐⭐"},
+    {s:[19,30],e:[20,0], icon:"🌙",name:"Bedtime 💤",tip:"Wednesday = most demanding day. Sleep is your superpower tonight! 💤"},
+  ],
+  3:[
+    {s:[6,15],e:[6,55],icon:"🔥",name:"Performance Day!",tip:"TWO performances today! Name one thing you're EXCITED about 🔥"},
+    {s:[6,20],e:[6,30],icon:"👶",name:"Morning Hug",tip:"10-second cuddle with baby. He loves you SO much! 🥰"},
+    {s:[7,0], e:[13,0],icon:"🏫",name:"School + Empathy",tip:"Find someone alone. Just say HI. That's enough — you're kind! 💛"},
+    {s:[13,0],e:[13,30],icon:"🍱",name:"Lunch",tip:"Did you say hi to someone? Every tiny brave thing counts 🌱"},
+    {s:[13,30],e:[14,0], icon:"🎭",name:"Puppet Play for Baby",tip:"Use a puppet to tell baby your school day! Baby watches in wonder 🪆"},
+    {s:[14,0], e:[15,30],icon:"😴",name:"REST — Double Show!",tip:"Rest now = better singing + better speaking tonight! 😌"},
+    {s:[15,30],e:[15,50],icon:"🪞",name:"Mirror Practice",tip:"Stand at mirror. Tell yourself a story. BRAVE! 🪞"},
+    {s:[15,50],e:[16,0], icon:"🍎",name:"Snack + Sing Prep",tip:"Your snack + singing energy! What's your favourite song today? 🎵"},
+    {s:[16,0], e:[17,0], icon:"🎤",name:"SINGING CLASS!",tip:"Nod, smile, clap with a classmate. Tiny = powerful! 🎶"},
+    {s:[17,0], e:[17,45],icon:"🍽️",name:"Early Dinner",tip:"Eat well. Breathe — be yourself tonight! 💛"},
+    {s:[17,45],e:[18,0], icon:"💻",name:"Self-Setup Online",tip:"Independent setup using your checklist! 💪"},
+    {s:[18,0], e:[19,0], icon:"🎙️",name:"PUBLIC SPEAKING!",tip:"Performing TWICE today. INCREDIBLY brave. Show them! 🌟"},
+    {s:[19,0], e:[19,30],icon:"🧘",name:"Shake It Out!",tip:"Shake hands→arms→everything→FREEZE→3 slow breaths 🌀"},
+    {s:[19,30],e:[20,0], icon:"🌙",name:"Bedtime 💤",tip:"'You performed TWICE. Brave and brilliant. Sleep, superstar!' 💤"},
+  ],
+  4:[
+    {s:[6,15],e:[6,55],icon:"🏆",name:"Friday Star Morning!",tip:"Count your week's wins! Days on chart, fave activity, brave social moment 🏆"},
+    {s:[6,20],e:[6,30],icon:"👶🌟",name:"Weekend Plan for Baby",tip:"What will you TEACH baby this weekend? Think all day! 🌱"},
+    {s:[7,0], e:[13,0],icon:"🏫",name:"School + Big Mission!",tip:"BIGGEST mission: invite someone to play OR join a game! 🤝"},
+    {s:[13,0],e:[13,30],icon:"🍱",name:"Lunch — Week Debrief",tip:"TOP 3 moments of your whole week? No phone — just you and me 📱❌"},
+    {s:[13,30],e:[15,0], icon:"😴",name:"Rest",tip:"Protect your evening performance! Rest now 🧠"},
+    {s:[15,0], e:[16,0], icon:"👥",name:"PLAYDATE!",tip:"One school friend! 45 min free play. Friendship muscle grows! 💪"},
+    {s:[16,0], e:[17,30],icon:"🏡",name:"FREE PLAY — No Rules!",tip:"YOU decide EVERYTHING. Run, pretend, build, do nothing! 🌈"},
+    {s:[17,30],e:[17,45],icon:"🍽️",name:"Light Dinner",tip:"Eat well! Ending your week with a performance — SO brave! ⚡"},
+    {s:[17,45],e:[18,0], icon:"💻",name:"Self-Setup Online",tip:"Independent setup — you're a pro by Friday! 🎓"},
+    {s:[18,0], e:[19,0], icon:"🎙️",name:"PUBLIC SPEAKING!",tip:"LAST performance of the week! End it STRONG! 🌟🌟🌟"},
+    {s:[19,0], e:[19,30],icon:"⭐",name:"STAR JAR Ritual!",tip:"Everyone writes one thing Reyansh did brilliantly this week 🫙"},
+    {s:[19,30],e:[19,45],icon:"👶🌙",name:"Goodnight Baby",tip:"Whisper goodnight to baby. Tiny ritual. Huge love 💛"},
+    {s:[20,0], e:[20,30],icon:"🌙",name:"Bedtime 💤",tip:"School 5 days. Basketball. Singing. Speaking. Brilliant big brother. STAR! 🌟"},
+  ],
+  5:[
+    {s:[7,30],e:[8,0], icon:"😴",name:"Natural Wake-Up",tip:"No alarm on weekends! Wake when ready. Cosy lie-in chat first 🌞"},
+    {s:[8,0], e:[8,20],icon:"👶🥣",name:"Breakfast Helper",tip:"Help prep baby's breakfast! Baby thinks you're AMAZING! 👑"},
+    {s:[8,20],e:[9,0], icon:"🥞",name:"Weekend Breakfast",tip:"YOU pick one item and help make it! Cooking = secret writing practice 🍳"},
+    {s:[9,0], e:[9,45],icon:"🤖",name:"KUBO Mission",tip:"Plan route first (out loud!). Execute. Wrong? DEBUG IT! 🔧"},
+    {s:[9,45],e:[10,15],icon:"🔵",name:"Matatalab Story",tip:"Make robot go on adventure! Narrate OUT LOUD. Parent records! 🎙️"},
+    {s:[10,15],e:[11,0], icon:"🧱",name:"LEGO Build & Explain",tip:"Engineering challenge! Build it THEN teach us exactly how it works 🎓"},
+    {s:[11,0], e:[11,20],icon:"🧃",name:"Snack Break",tip:"What was the hardest part of KUBO/LEGO? Struggle = learning! 🧩"},
+    {s:[11,20],e:[12,0], icon:"✍️",name:"Writing Playground",tip:"Sand letters / Chalk / Letter to baby / Robot story panel — pick your week! ✏️"},
+    {s:[12,0], e:[12,45],icon:"🍱",name:"Lunch — Set the Table!",tip:"YOU place all plates, cups, spoons! You're the table boss 🍽️"},
+    {s:[12,45],e:[14,0], icon:"😴",name:"Rest",tip:"Quiet puzzles, books, or rest. No screens. Recharge! 💤"},
+    {s:[14,0], e:[15,30],icon:"🥋",name:"NEW SPORT TRIAL!",tip:"Martial Arts = BEST for focus! Swimming = life skill + attention 🌊"},
+    {s:[15,30],e:[16,30],icon:"🌳",name:"Sibling Adventure",tip:"Take baby on an EXPEDITION! Rocks, birds, leaves. You're the guide! 🗺️"},
+    {s:[16,30],e:[17,15],icon:"🎹",name:"Keyboard Explore",tip:"Find all C notes / play your feelings / make KUBO's theme song 🎹"},
+    {s:[17,15],e:[18,0], icon:"🎲",name:"Family Game Night!",tip:"Baby 'helps' roll dice! Reyansh explains the rules to baby 👶"},
+    {s:[18,0], e:[18,45],icon:"🍽️",name:"Dinner — Highs & Lows",tip:"Best + hardest moment today? Honesty is brave! 💛"},
+    {s:[19,30],e:[20,30],icon:"🌙",name:"Bath + Bedtime",tip:"Weekend bedtime — a little later fine! Keep the bedtime story 📖"},
+  ],
+  6:[
+    {s:[8,0], e:[8,30],icon:"😴",name:"Slow Wake-Up",tip:"No alarm EVER on Sundays! Lie together 10 cosy mins. No agenda 🌈"},
+    {s:[8,30],e:[9,0], icon:"🧠✨",name:"MIND BOOK!",tip:"What were you imagining lately? Draw or tell EVERYTHING. Zero judgement 🌌"},
+    {s:[9,0], e:[9,30],icon:"🥞",name:"Breakfast",tip:"Tell me your Mind Book story over breakfast! 💭"},
+    {s:[9,30],e:[10,15],icon:"📖",name:"Sunday Writing",tip:"Song Lyrics / Robot Manual / Letter to Future Self / Week in 3 Sentences ✉️"},
+    {s:[10,15],e:[10,45],icon:"🖐️",name:"Fine Motor Games",tip:"Playdough letters / Tweezers & pom-poms / Pegs / Finger painting 💪"},
+    {s:[10,45],e:[11,15],icon:"🔔",name:"COME BACK BELL",tip:"Bell rings every 3 min! Say: 'I am [doing what]. I AM HERE.' 🔔"},
+    {s:[11,15],e:[11,30],icon:"🧃",name:"Snack",tip:"Refuel before keyboard session! 🎹"},
+    {s:[11,30],e:[12,15],icon:"🎹",name:"Keyboard — My Song!",tip:"Warmup → learn a song → compose week theme → PERFORM for family 🎶"},
+    {s:[12,15],e:[13,0], icon:"🍽️",name:"Lunch + Mind Book Share",tip:"Set the table + share Mind Book with family! You're the star 🌟"},
+    {s:[13,0], e:[14,30],icon:"😴",name:"Rest / Daydream",tip:"Rest, draw, LEGO, or daydream freely! Sunday rest is sacred 🌿"},
+    {s:[14,30],e:[16,0], icon:"👥",name:"Real-World Social!",tip:"Grocery Helper / Playground / Library / YOUR choice outing! 🌍"},
+    {s:[16,0], e:[16,45],icon:"👶🎹",name:"MINI CONCERT for Baby!",tip:"Perform your week's theme song for baby! Best audience EVER 👶👏"},
+    {s:[17,0], e:[17,30],icon:"🎒",name:"Big Boy Week Prep",tip:"Pack Monday bag ✓  5 outfits ✓  Water bottle ✓  YOU own your week! 📋"},
+    {s:[18,0], e:[18,45],icon:"🍽️",name:"Dinner — Week Review",tip:"Best AND hardest of the whole week! Family = team 💛"},
+    {s:[19,0], e:[19,20],icon:"⭐",name:"Star Jar + Intention",tip:"Read last week's stars! ONE thing to try this week → card on door 🌟"},
+    {s:[19,20],e:[19,30],icon:"👶🌙",name:"Goodnight Baby",tip:"Whisper goodnight to baby every Sunday. Tiny ritual, huge love 💛"},
+    {s:[19,30],e:[20,0], icon:"🌙",name:"Bedtime 💤",tip:"'Bag packed. Plan set. You are READY Reyansh! Sleep like a champion!' 💤"},
+  ]
+};
+
+/* ══════════════════════════════════════════════════════════
+   HABITS DATA
+══════════════════════════════════════════════════════════ */
+const HABITS=[
+  {id:'morning-chart', icon:'☀️', name:'Morning Routine Chart',color:'#FFD700',bg:'rgba(255,215,0,.18)'},
+  {id:'belly-breaths',icon:'🌬️',name:'3 Belly Breaths',       color:'#4ADE80',bg:'rgba(74,222,128,.18)'},
+  {id:'baby-ritual',  icon:'👶', name:'Baby Morning Ritual',   color:'#FF6B9D',bg:'rgba(255,107,157,.18)'},
+  {id:'pack-bag',     icon:'🎒', name:'Pack Own Bag',           color:'#C084FC',bg:'rgba(192,132,252,.18)'},
+  {id:'friend-mission',icon:'🤝',name:'Friend Mission at School',color:'#60A5FA',bg:'rgba(96,165,250,.18)'},
+  {id:'focus-20',     icon:'🎯', name:'20-min Focus Activity',  color:'#FF8C42',bg:'rgba(255,140,66,.18)'},
+  {id:'gratitude',    icon:'💛', name:'Gratitude at Breakfast', color:'#FFD700',bg:'rgba(255,215,0,.18)'},
+  {id:'bath-solo',    icon:'🛁', name:'Independent Bath',       color:'#00D4AA',bg:'rgba(0,212,170,.18)'},
+  {id:'bedtime-story',icon:'📖', name:'Bedtime Story',          color:'#FF6B6B',bg:'rgba(255,107,107,.18)'},
+  {id:'sibling',      icon:'🌳', name:'Sibling Activity',       color:'#4ADE80',bg:'rgba(74,222,128,.18)'},
+  {id:'mindful',      icon:'🧘', name:'Mindful Moment',         color:'#C084FC',bg:'rgba(192,132,252,.18)'},
+  {id:'keyboard',     icon:'🎹', name:'Keyboard / Music',       color:'#FF8C42',bg:'rgba(255,140,66,.18)'},
+];
+
+const CAT_COL={
+  meal:'#FF6B9D',rest:'#93C5FD',sleep:'#818CF8',school:'#60A5FA',
+  activity:'#FFD700',indie:'#C084FC',sibling:'#FDE68A',mindful:'#4ADE80',
+  focus:'#FF6B6B',social:'#4ECDC4',stem:'#00D4AA',write:'#FF8C42',
+  music:'#C084FC',sport:'#FF4D4D',family:'#FFB347',play:'#4ADE80'
+};
+
+/* ── STATE ── */
+let curView='sched', selDay=0, todayIdx=0, stars=0;
+let habits={};   // {dateStr: {id:bool}}
+let history={};  // {dateStr: count}
+
+/* ── HELPERS ── */
+const $=id=>document.getElementById(id);
+function toM(h,m){return h*60+m}
+function fmt(h,m){const ap=h>=12?'PM':'AM',h12=h%12||12;return h12+':'+(m<10?'0':'')+m+' '+ap}
+function jsToIdx(j){return j===0?6:j-1}
+function dstr(d){d=d||new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
+
+/* ── STORAGE ── */
+async function save(){
+  const blob=JSON.stringify({habits,history,stars,starDate:dstr()});
+  try{
+    if(window.storage) await window.storage.set('reyansh-v3',blob);
+    else sessionStorage.setItem('reyansh-v3',blob);
+  }catch(_){}
+}
+async function load(){
+  try{
+    let raw=null;
+    if(window.storage){try{const r=await window.storage.get('reyansh-v3');if(r)raw=r.value}catch(_){}}
+    if(!raw) raw=sessionStorage.getItem('reyansh-v3');
+    if(raw){
+      const d=JSON.parse(raw);
+      habits=d.habits||{};history=d.history||{};
+      if(d.starDate===dstr()) stars=d.stars||0;
+    }
+  }catch(_){}
+  const td=dstr();
+  if(!habits[td]) habits[td]={};
+}
+
+/* ── CLOCK ── */
+function tick(){
+  const now=new Date();
+  const h=now.getHours(),m=now.getMinutes();
+  const ap=h>=12?'PM':'AM',h12=h%12||12;
+  $('clock').textContent=h12+':'+(m<10?'0':'')+m;
+  $('ampm').textContent=ap;
+  const g=h<12?'Good morning':'h'<17?'Good afternoon':'Good evening';
+  $('greet').textContent=(h<12?'Good morning':h<17?'Good afternoon':'Good evening')+', Reyansh! '+(h<12?'☀️':h<17?'🌤️':'🌙');
+  const DAYS=['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
+  const MON=['JAN','FEB','MAR','APR','MAY','JUN','JUL','AUG','SEP','OCT','NOV','DEC'];
+  $('dateline').textContent=DAYS[now.getDay()].toUpperCase()+' · '+MON[now.getMonth()]+' '+now.getDate();
+  const curr=toM(h,m),s=toM(6,0),e=toM(21,0);
+  const pct=Math.max(0,Math.min(100,(curr-s)/(e-s)*100));
+  $('pfill').style.width=pct.toFixed(1)+'%';
+  $('ppct').textContent=Math.round(pct)+'%';
+  todayIdx=jsToIdx(now.getDay());
+  if(curView==='sched'&&selDay===todayIdx){updateHero(h,m,selDay);renderStrip(selDay,h,m)}
+}
+
+/* ── VIEW SWITCHING ── */
+function switchView(v){
+  curView=v;
+  ['sched','habits','streak'].forEach(n=>{
+    $('p-'+n).classList.toggle('on',n===v);
+  });
+  document.querySelectorAll('.vtab').forEach((t,i)=>{
+    t.classList.toggle('on',['sched','habits','streak'][i]===v);
+  });
+  if(v==='habits') renderHabits();
+  if(v==='streak') renderStreak();
+}
+
+/* ── DAY PILLS ── */
+function buildPills(){
+  const labels=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
+  const row=$('day-row'); row.innerHTML='';
+  labels.forEach((l,i)=>{
+    const d=document.createElement('div');
+    d.className='dpill'+(i===todayIdx?' today':'')+(i===selDay?' sel':'');
+    d.textContent=l; d.onclick=()=>selectDay(i); row.appendChild(d);
+  });
+}
+function selectDay(idx){
+  selDay=idx;
+  document.querySelectorAll('.dpill').forEach((p,i)=>{
+    p.className='dpill'+(i===todayIdx?' today':'')+(i===idx?' sel':'');
+  });
+  const now=new Date();
+  if(idx===todayIdx){updateHero(now.getHours(),now.getMinutes(),idx);renderStrip(idx,now.getHours(),now.getMinutes())}
+  else{
+    const s=SCH[idx][0];
+    $('hero-em').textContent=s.icon; $('hero-title').textContent=s.name;
+    $('hero-tip').textContent=s.tip; $('hero-tr').textContent=fmt(s.s[0],s.s[1]);
+    $('nbar').style.display='none';
+    $('hero').style.borderColor='rgba(255,255,255,.1)'; $('hero').style.background='rgba(255,255,255,.05)';
+    renderStrip(idx,-1,-1);
+  }
+}
+
+/* ── HERO ── */
+function updateHero(h,m,di){
+  const slots=SCH[di]||SCH[0], curr=toM(h,m);
+  let cur=null,nxt=null;
+  for(let i=0;i<slots.length;i++){
+    const s=slots[i],ss=toM(s.s[0],s.s[1]),se=toM(s.e[0],s.e[1]);
+    if(curr>=ss&&curr<se){cur=s;nxt=slots[i+1]||null;break}
+    if(curr<ss&&!cur){nxt=s;break}
+  }
+  const card=$('hero');
+  if(cur){
+    $('hero-em').textContent=cur.icon; $('hero-title').textContent=cur.name; $('hero-tip').textContent=cur.tip;
+    $('hero-tr').textContent=fmt(cur.s[0],cur.s[1])+' – '+fmt(cur.e[0],cur.e[1]);
+    const col=cur.cat?CAT_COL[cur.cat]:'#FFD700';
+    card.style.borderColor=col+'44'; card.style.background=`linear-gradient(135deg,${col}14,rgba(255,255,255,.04))`;
+  } else {
+    $('hero-em').textContent='🌟';
+    $('hero-title').textContent=toM(h,m)<toM(7,0)?'Rise and shine!':'Free time!';
+    $('hero-tip').textContent=toM(h,m)<toM(7,0)?'Get ready for an AMAZING day! 🌟':'Relax, play, or rest — you deserve it! 🌈';
+    $('hero-tr').textContent=''; card.style.borderColor='rgba(255,255,255,.1)'; card.style.background='rgba(255,255,255,.05)';
+  }
+  const nb=$('nbar');
+  if(nxt){$('nname').textContent=nxt.name;$('ntime').textContent=fmt(nxt.s[0],nxt.s[1]);nb.style.display='flex'}
+  else nb.style.display='none';
+}
+
+/* ── STRIP ── */
+function renderStrip(di,nh,nm){
+  const slots=SCH[di]||SCH[0],strip=$('strip'),curr=toM(nh,nm);
+  strip.innerHTML=''; let ae=null;
+  slots.forEach(s=>{
+    const ss=toM(s.s[0],s.s[1]),se=toM(s.e[0],s.e[1]);
+    const past=nh>=0&&curr>=se, now=nh>=0&&curr>=ss&&curr<se;
+    const d=document.createElement('div');
+    d.className='slot'+(past?' past':'')+(now?' now':'');
+    d.innerHTML=`<div class="spip"></div><div class="st">${fmt(s.s[0],s.s[1])}</div><span class="si">${s.icon}</span><div class="sn">${s.name}</div>`;
+    if(now){ae=d;const col=s.cat?CAT_COL[s.cat]:'#FFD700';d.style.borderColor=col}
+    d.onclick=()=>popup(s.icon,s.name,s.tip,'Got it! 🌟');
+    strip.appendChild(d);
+  });
+  if(ae) setTimeout(()=>ae.scrollIntoView({behavior:'smooth',inline:'center',block:'nearest'}),140);
+}
+
+/* ── HABITS ── */
+function renderHabits(){
+  const td=dstr(),th=habits[td]||{};
+  const done=HABITS.filter(h=>th[h.id]).length,tot=HABITS.length;
+  const deg=Math.round(done/tot*360);
+  $('hring').style.background=`conic-gradient(#FFD700 ${deg}deg,rgba(255,255,255,.08) ${deg}deg)`;
+  $('hring-n').textContent=done;
+  const DAYS=['SUN','MON','TUE','WED','THU','FRI','SAT'];
+  $('hdlbl').textContent=DAYS[new Date().getDay()];
+  const g=$('hgrid'); g.innerHTML='';
+  HABITS.forEach(h=>{
+    const ok=!!th[h.id], streak=calcStreak(h.id);
+    const c=document.createElement('div');
+    c.className='hcard'+(ok?' done':'');
+    if(ok){c.style.background=h.bg;c.style.borderColor=h.color+'55'}
+    c.innerHTML=`<div class="hcheck" style="${ok?'background:'+h.color+';color:#090d24':''}">${ok?'✓':''}</div>
+      <span class="hbig">${h.icon}</span>
+      <div class="hname">${h.name}</div>
+      <div class="hstreak">${streak>0?'🔥 '+streak+' day streak':'Start today!'}</div>`;
+    c.onclick=()=>toggleHabit(h.id);
+    g.appendChild(c);
+  });
+}
+
+async function toggleHabit(id){
+  const td=dstr();
+  if(!habits[td]) habits[td]={};
+  const was=!!habits[td][id]; habits[td][id]=!was;
+  const done=HABITS.filter(h=>habits[td][h.id]).length;
+  history[td]=done;
+  await save(); renderHabits();
+  if(!was){
+    const h=HABITS.find(x=>x.id===id);
+    if(done===HABITS.length) celebrate('🎉','PERFECT DAY!!','All '+HABITS.length+' habits done! You are INCREDIBLE Reyansh! 🌟🌟🌟');
+    else popup(h.icon, h.name+' — Done!', '🔥 '+done+' of '+HABITS.length+' habits complete today!', 'Amazing! ⭐');
+  }
+}
+
+function calcStreak(id){
+  let n=0, d=new Date();
+  for(let i=0;i<60;i++){
+    const k=dstr(d);
+    if(habits[k]&&habits[k][id]) n++;
+    else if(i>0) break;
+    d.setDate(d.getDate()-1);
+  }
+  return n;
+}
+
+/* ── STREAK ── */
+function renderStreak(){
+  const td=dstr();
+  // full-day streak
+  let streak=0; const d=new Date();
+  for(let i=0;i<90;i++){
+    const k=dstr(d), tot=HABITS.filter(h=>habits[k]&&habits[k][h.id]).length;
+    if(tot===HABITS.length) streak++;
+    else if(i>0) break;
+    d.setDate(d.getDate()-1);
+  }
+  $('snum').textContent=streak;
+  $('ssub').textContent=streak===0?'Start your first perfect day today! 💪':streak===1?'Great start! Keep it going! 🌱':'Amazing! '+streak+' days of greatness! 🔥';
+
+  // week dots
+  const DNAMES=['M','T','W','T','F','S','S'];
+  const dw=$('wkdots'); dw.innerHTML='';
+  for(let i=6;i>=0;i--){
+    const dd=new Date(); dd.setDate(dd.getDate()-i);
+    const k=dstr(dd),done=HABITS.filter(h=>habits[k]&&habits[k][h.id]).length;
+    const full=done===HABITS.length, part=done>0&&!full;
+    const nd=jsToIdx(dd.getDay());
+    const el=document.createElement('div');
+    el.className='wdot'+(full?' full':part?' part':'');
+    el.innerHTML=`<div class="wd-day">${DNAMES[nd]}</div><span class="wd-icon">${full?'⭐':part?'🌙':'·'}</span><div class="wd-num">${done}/${HABITS.length}</div>`;
+    dw.appendChild(el);
+  }
+
+  // best streaks
+  const bl=$('bhlist');
+  const ws=HABITS.map(h=>({...h,streak:calcStreak(h.id)})).filter(h=>h.streak>0).sort((a,b)=>b.streak-a.streak).slice(0,4);
+  bl.innerHTML=ws.length?ws.map(h=>`<div class="bh-row"><span class="bh-icon">${h.icon}</span><div class="bh-name">${h.name}</div><div class="bh-s">🔥${h.streak}</div></div>`).join('')
+    :`<div style="text-align:center;color:rgba(255,255,255,.28);font-size:.72rem;font-weight:700;padding:14px">Complete habits to build streaks! 🌱</div>`;
+}
+
+/* ── STARS ── */
+function renderStars(){
+  const r=$('srow'); r.innerHTML='';
+  for(let i=0;i<5;i++){
+    const b=document.createElement('button');
+    b.className='sstar'+(i<stars?' on':''); b.textContent='⭐';
+    b.onclick=()=>tapStar(i); r.appendChild(b);
+  }
+  $('scnt').textContent=stars+'/5';
+}
+async function tapStar(i){
+  stars=i<stars?i:i+1;
+  await save(); renderStars();
+  if(stars===5) setTimeout(()=>celebrate('🌟','ALL 5 STARS TODAY!!','You are an absolute SUPERSTAR Reyansh! 🎉🎉🎉'),200);
+}
+
+/* ── OVERLAY ── */
+function popup(em,title,body,btn){
+  $('ov-em').textContent=em; $('ov-title').textContent=title;
+  $('ov-body').textContent=body; $('ov-btn').textContent=btn||'Got it! 🌟';
+  $('ov').classList.add('on');
+}
+function celebrate(em,title,body){popup(em,title,body,'Woohoo! ✨');confetti()}
+function closeOv(){$('ov').classList.remove('on');document.querySelectorAll('.cfp').forEach(c=>c.remove())}
+function confetti(){
+  const cols=['#FFD700','#FF6B6B','#4ECDC4','#C084FC','#4ADE80','#FF8C42','#60A5FA'],ov=$('ov');
+  for(let i=0;i<55;i++){
+    const p=document.createElement('div'); p.className='cfp';
+    p.style.cssText=`left:${Math.random()*100}%;background:${cols[Math.floor(Math.random()*cols.length)]};
+      border-radius:${Math.random()>.5?'50%':'3px'};width:${6+Math.random()*10}px;height:${6+Math.random()*10}px;
+      animation-duration:${1.6+Math.random()*2}s;animation-delay:${Math.random()*.7}s;`;
+    ov.appendChild(p); setTimeout(()=>p.remove(),3500);
+  }
+}
+
+/* ── STARFIELD ── */
+function initSF(){
+  const cv=$('sf'),ctx=cv.getContext('2d');
+  function rs(){cv.width=window.innerWidth;cv.height=window.innerHeight}
+  rs(); window.addEventListener('resize',rs);
+  const stars=Array.from({length:110},()=>({x:Math.random()*cv.width,y:Math.random()*cv.height,r:Math.random()*1.3+.2,ph:Math.random()*Math.PI*2,sp:.003+Math.random()*.009}));
+  function draw(t){
+    ctx.clearRect(0,0,cv.width,cv.height);
+    stars.forEach(s=>{
+      const a=.2+.65*Math.abs(Math.sin(t*s.sp+s.ph));
+      ctx.beginPath();ctx.arc(s.x,s.y,s.r,0,Math.PI*2);ctx.fillStyle=`rgba(255,255,255,${a})`;ctx.fill();
+    });
+    requestAnimationFrame(draw);
+  }
+  requestAnimationFrame(draw);
+}
+
+/* ── INIT ── */
+window.addEventListener('DOMContentLoaded',async()=>{
+  initSF();
+  await load();
+  const now=new Date();
+  todayIdx=jsToIdx(now.getDay()); selDay=todayIdx;
+  buildPills(); tick(); renderStars();
+  updateHero(now.getHours(),now.getMinutes(),todayIdx);
+  renderStrip(todayIdx,now.getHours(),now.getMinutes());
+  setInterval(tick,15000);
+});
+</script>
+</body>
+</html>
